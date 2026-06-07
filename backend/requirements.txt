@@ -1,0 +1,14 @@
+torch>=2.0
+torchaudio
+openai-whisper
+fastapi
+uvicorn[standard]
+langgraph
+langchain-openai
+pydub
+noisereduce
+soundfile
+python-multipart
+sse-starlette
+weasyprint
+markdown
