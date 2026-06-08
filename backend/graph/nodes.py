@@ -77,25 +77,49 @@ def _parse_json_response(text: str) -> dict:
 # ─── Node 1: Transcribe ────────────────────────────────────────────
 
 def transcribe_node(state: InterviewState) -> dict:
-    """Preprocess audio and run Whisper transcription."""
-    audio_path = state["audio_path"]
-    
-    # Preprocess
-    wav_path = preprocess_audio(audio_path, denoise=True)
-    
-    # Transcribe
-    result = whisper_transcribe(
-        wav_path,
-        model_name=state.get("model_name", "medium"),
-        language="zh",
-    )
-    
-    # Cleanup converted files (keep original)
-    cleanup_temp_files(wav_path)
-    
+    """Transcribe audio, or use pre-existing text transcript.
+    After transcription, saves transcript as .md to outputs/."""
+    from config import get_output_dir
+    from pathlib import Path
+
+    # If text file was uploaded, skip transcription
+    pre = state.get("pre_transcript", "")
+    if pre:
+        transcript_text = pre
+        segments = []
+        print("[Transcribe] Using uploaded text, skipping audio transcription")
+    else:
+        audio_path = state["audio_path"]
+
+        # Preprocess
+        wav_path = preprocess_audio(audio_path, denoise=False)
+
+        # Transcribe
+        result = whisper_transcribe(
+            wav_path,
+            model_name=state.get("model_name", "medium"),
+            language="zh",
+        )
+
+        # Cleanup converted files
+        cleanup_temp_files(wav_path)
+
+        transcript_text = result["text"]
+        segments = result["segments"]
+
+        # Save transcript as .md (only for audio uploads, text doesn't need it)
+        original_name = state.get("original_filename", "recording")
+        base = Path(original_name).stem
+        output_dir = get_output_dir()
+        os.makedirs(output_dir, exist_ok=True)
+        transcript_path = os.path.join(output_dir, f"{base}_transcript.md")
+        with open(transcript_path, "w", encoding="utf-8") as f:
+            f.write(f"# 面试转录: {base}\n\n{transcript_text}\n")
+        print(f"[Transcribe] Transcript saved to: {transcript_path}")
+
     return {
-        "transcript": result["text"],
-        "transcript_segments": result["segments"],
+        "transcript": transcript_text,
+        "transcript_segments": segments,
         "current_step": "transcribe",
         "progress": 0.2,
     }
@@ -131,37 +155,57 @@ def extract_qa_node(state: InterviewState) -> dict:
 # ─── Node 3: Generate Feedback ─────────────────────────────────────
 
 def feedback_node(state: InterviewState) -> dict:
-    """Generate professional feedback for each Q&A pair."""
+    """Generate professional feedback for each Q&A pair (parallel LLM calls)."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    
     llm = _get_llm(state)
     qa_pairs = state.get("qa_pairs", [])
     
-    feedback_list = []
+    if not qa_pairs:
+        return {
+            "feedback_list": [],
+            "qa_pairs": [],
+            "current_step": "feedback",
+            "progress": 0.6,
+        }
     
+    # Prepare all prompts upfront
+    messages_list = []
     for i, qa in enumerate(qa_pairs):
         system, user = feedback_prompt(
             qa.get("question", ""),
             qa.get("answer", ""),
             state.get("position", ""),
         )
-        
-        response = llm.invoke([
+        messages_list.append((i, system, user))
+    
+    # Parallel LLM calls
+    feedback_results = [None] * len(qa_pairs)
+    
+    def call_llm(idx: int, system: str, user: str):
+        resp = llm.invoke([
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ])
-        
-        feedback = _parse_json_response(response.content)
-        feedback["qa_id"] = qa.get("id", i + 1)
-        feedback_list.append(feedback)
+        fb = _parse_json_response(resp.content)
+        fb["qa_id"] = qa_pairs[idx].get("id", idx + 1)
+        return idx, fb
     
-    # Merge feedback into qa_pairs
+    with ThreadPoolExecutor(max_workers=min(len(qa_pairs), 5)) as executor:
+        futures = [executor.submit(call_llm, i, s, u) for i, s, u in messages_list]
+        for future in as_completed(futures):
+            idx, fb = future.result()
+            feedback_results[idx] = fb
+    
+    # Merge feedback into qa_pairs (preserve original order)
     enriched_qa = []
-    for qa, fb in zip(qa_pairs, feedback_list):
+    for i, qa in enumerate(qa_pairs):
         qa_copy = dict(qa)
-        qa_copy["feedback"] = fb
+        qa_copy["feedback"] = feedback_results[i]
         enriched_qa.append(qa_copy)
     
     return {
-        "feedback_list": feedback_list,
+        "feedback_list": feedback_results,
         "qa_pairs": enriched_qa,
         "current_step": "feedback",
         "progress": 0.6,

@@ -27,11 +27,22 @@ export interface Review {
   category_scores: Record<string, number | null>;
 }
 
+export interface SkillGap {
+  weakness: string;
+  missing_skill: string;
+  current_level: string;
+  target_level: string;
+  importance: string;
+}
+
 export interface LearningPlan {
+  skill_gap_analysis?: SkillGap[];
+  learning_path_summary?: string;
   focus_areas: string[];
   weekly_plan: {
     week: number;
     theme: string;
+    skill_focus?: string;
     goals: string[];
     daily_tasks: {
       day: string;
@@ -52,6 +63,7 @@ export interface LearningPlan {
 export interface SSEEvent {
   step: string;
   progress: number;
+  status?: string;
   transcript?: string;
   qa_pairs?: QAPair[];
   review?: Review;

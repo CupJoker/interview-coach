@@ -54,3 +54,12 @@ def get_configured_providers() -> list[str]:
     if os.getenv("CUSTOM_LLM_API_KEY", ""):
         configured.append("custom")
     return configured
+
+
+# ─── Output Directory ──────────────────────────────────────────────
+
+def get_output_dir() -> str:
+    """Get the configured output directory (default: ./outputs relative to backend)."""
+    from pathlib import Path
+    default_dir = str(Path(__file__).parent.parent / "outputs")
+    return os.getenv("OUTPUT_DIR", default_dir)

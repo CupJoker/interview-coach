@@ -1,10 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>面试复盘助手 - Interview Coach</title>
+    <style>
+      @media print {
+        body { background: white !important; }
+        header button, .no-print { display: none !important; }
+        header { position: static !important; border-bottom: 2px solid #e2e8f0 !important; }
+        .shadow-lg, .shadow-md, .shadow-sm { box-shadow: none !important; }
+        details > summary ~ * { display: block !important; }
+        details[open] { border: none !important; }
+        .rounded-xl { border-radius: 0 !important; }
+        body { font-size: 12pt !important; }
+        h2 { font-size: 18pt !important; }
+        h3 { font-size: 14pt !important; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

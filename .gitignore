@@ -22,11 +22,11 @@ Thumbs.db
 .idea/
 
 # 输出文件（每次运行生成的报告）
-outputs/*.md
-outputs/*.pdf
 
 # Whisper 模型缓存（太大，每人自己下载）
 ~/.cache/whisper/
 
 # 临时上传文件
 /tmp/interview-coach-uploads/
+backend/data/
+outputs/

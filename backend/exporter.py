@@ -16,75 +16,77 @@ def export_markdown(results: dict, output_dir: str = "outputs") -> str:
     position = results.get("position", "N/A")
     company = results.get("company", "N/A")
     
-    md = f"""# 🎯 Interview Review Report
+    md = f"""# 🎯 面试复盘报告
 
-**Position:** {position}  
-**Company:** {company}  
-**Date:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
+**应聘职位:** {position}  
+**目标公司:** {company}  
+**生成日期:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
 
 ---
 
-## 📝 Transcript
+## 📝 完整转录
 
 {transcript}
 
 ---
 
-## ❓ Q&A Pairs
+## ❓ 问答详情
 
 """
     
     for i, qa in enumerate(qa_pairs, 1):
-        md += f"### Q{i}: {qa.get('question', 'N/A')}\n\n"
-        md += f"**Category:** {qa.get('category', 'N/A')}\n\n"
-        md += f"**Your Answer:**\n{qa.get('answer', 'N/A')}\n\n"
+        md += f"### 问题{i}: {qa.get('question', 'N/A')}\n\n"
+        md += f"**类别:** {qa.get('category', 'N/A')}\n\n"
+        md += f"**你的回答:**\n{qa.get('answer', 'N/A')}\n\n"
         
         feedback = qa.get("feedback", {})
         if feedback:
-            md += f"**Score:** {feedback.get('score', 'N/A')}/10\n\n"
-            md += "**Strengths:**\n"
+            md += f"**评分:** {feedback.get('score', 'N/A')}/10\n\n"
+            md += "**亮点:**\n"
             for s in feedback.get("strengths", []):
                 md += f"- {s}\n"
-            md += "\n**Weaknesses:**\n"
+            md += "\n**不足:**\n"
             for w in feedback.get("weaknesses", []):
                 md += f"- {w}\n"
-            md += f"\n**Reference Answer:**\n{feedback.get('reference_answer', 'N/A')}\n\n"
-            md += "**Improvement Tips:**\n"
+            md += f"\n**参考答案:**\n{feedback.get('reference_answer', 'N/A')}\n\n"
+            md += "**改进建议:**\n"
             for tip in feedback.get("improvement_tips", []):
                 md += f"- {tip}\n"
         
         md += "\n---\n\n"
     
-    md += "## 📊 Overall Review\n\n"
-    md += f"**Overall Score:** {review.get('overall_score', 'N/A')}/10\n\n"
-    md += f"**Summary:** {review.get('summary', 'N/A')}\n\n"
+    md += "## 📊 综合评估\n\n"
+    md += f"**综合评分:** {review.get('overall_score', 'N/A')}/10\n\n"
+    md += f"**总结:** {review.get('summary', 'N/A')}\n\n"
     
-    md += "### Top Strengths\n"
+    md += "### 核心优势\n"
     for s in review.get("top_strengths", []):
         md += f"- {s}\n"
     
-    md += "\n### Critical Weaknesses\n"
+    md += "\n### 关键不足\n"
     for w in review.get("critical_weaknesses", []):
         md += f"- **{w.get('area', 'N/A')}** ({w.get('severity', 'N/A')}): {w.get('evidence', '')}\n"
     
     cat_scores = review.get("category_scores", {})
     if cat_scores:
-        md += "\n### Category Scores\n"
-        md += "| Category | Score |\n|----------|-------|\n"
+        md += "\n### 分类评分\n"
+        cat_names = {"technical": "技术能力", "behavioral": "行为面试", "communication": "沟通表达", "problem_solving": "问题解决"}
+        md += "| 类别 | 评分 |\n|------|------|\n"
         for cat, score in cat_scores.items():
-            md += f"| {cat.replace('_', ' ').title()} | {score or 'N/A'} |\n"
+            label = cat_names.get(cat, cat.replace('_', ' ').title())
+            md += f"| {label} | {score or 'N/A'} |\n"
     
-    md += "\n## 📖 Learning Plan\n\n"
-    md += f"**Focus Areas:** {', '.join(learning_plan.get('focus_areas', []))}\n\n"
+    md += "\n## 📖 学习计划\n\n"
+    md += f"**重点领域:** {', '.join(learning_plan.get('focus_areas', []))}\n\n"
     
     for week in learning_plan.get("weekly_plan", []):
-        md += f"### Week {week.get('week', '?')}: {week.get('theme', 'N/A')}\n\n"
-        md += f"**Goals:** {', '.join(week.get('goals', []))}\n\n"
+        md += f"### 第{week.get('week', '?')}周: {week.get('theme', 'N/A')}\n\n"
+        md += f"**目标:** {', '.join(week.get('goals', []))}\n\n"
         for task in week.get("daily_tasks", []):
-            md += f"- **{task.get('day', '?')}** — {task.get('task', 'N/A')} ({task.get('duration_minutes', '?')} min)\n"
-        md += f"\n**Checkpoint:** {week.get('checkpoint', 'N/A')}\n\n"
+            md += f"- **{task.get('day', '?')}** — {task.get('task', 'N/A')} ({task.get('duration_minutes', '?')} 分钟)\n"
+        md += f"\n**检查点:** {week.get('checkpoint', 'N/A')}\n\n"
     
-    md += "### Recommended Resources\n"
+    md += "### 推荐资源\n"
     for r in learning_plan.get("recommended_resources", []):
         md += f"- **{r.get('title', 'N/A')}** ({r.get('type', 'N/A')}): {r.get('why', '')}\n"
     
@@ -99,7 +101,7 @@ def export_markdown(results: dict, output_dir: str = "outputs") -> str:
 
 
 def export_pdf(md_path: str) -> str:
-    """Convert a Markdown report to PDF using fpdf2."""
+    """Convert a Markdown report to PDF using fpdf2 (fallback, recommend browser print)."""
     from fpdf import FPDF
     
     with open(md_path, "r", encoding="utf-8") as f:

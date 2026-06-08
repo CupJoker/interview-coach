@@ -31,10 +31,12 @@ class InterviewState(TypedDict):
     """State that flows through the interview analysis agent graph."""
     # Input
     audio_path: str
+    pre_transcript: str       # If uploaded as text, skip transcription
+    original_filename: str    # Original filename (for saving transcript .md)
     position: str
     company: str
     api_key: str
-    model_name: str  # Whisper model: tiny/base/small/medium/large
+    model_name: str  # ASR model
     
     # LLM provider config
     llm_provider: str       # "openai" | "deepseek" | "siliconflow" | "bailian" | "custom"
